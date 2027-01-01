@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uptime & Latency Monitor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #0f172a, #1e1b4b, #311042, #0f172a);
+            background-size: 400% 400%;
+            animation: gradientBG 12s ease infinite;
+            color: #fff;
+            padding: 20px;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .container {
+            width: 100%;
+            max-width: 540px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 24px;
+            padding: 36px 30px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.4);
+            text-align: center;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 50px;
+            background: linear-gradient(90deg, #06b6d4, #8b5cf6);
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #38bdf8, #c084fc, #f472b6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle {
+            color: #cbd5e1;
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 14px 16px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(15, 23, 42, 0.7);
+            color: #fff;
+            font-size: 15px;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: #38bdf8;
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
+        }
+
+        button {
+            padding: 14px 24px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #06b6d4, #8b5cf6, #ec4899);
+            background-size: 200% 200%;
+            color: #fff;
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background-position: right center;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(139, 92, 246, 0.5);
+        }
+
+        .quick-links {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+        }
+
+        .chip {
+            font-size: 12px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #e2e8f0;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .chip:hover {
+            background: rgba(56, 189, 248, 0.25);
+            border-color: #38bdf8;
+        }
+
+        .loader {
+            display: none;
+            margin: 20px auto;
+            width: 36px;
+            height: 36px;
+            border: 4px solid rgba(255, 255, 255, 0.2);
+            border-top-color: #38bdf8;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .result-card {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 18px;
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            text-align: left;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .status-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: pulse 1.4s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.7; }
+            50% { transform: scale(1.25); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.7; }
+        }
+
+        .status-up {
+            background: rgba(16, 185, 129, 0.2);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.4);
+        }
+        .status-up .dot { background: #10b981; box-shadow: 0 0 10px #10b981; }
+
+        .status-down {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+        }
+        .status-down .dot { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .metric-box {
+            background: rgba(255, 255, 255, 0.06);
+            padding: 12px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .metric-label {
+            font-size: 11px;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .metric-value {
+            font-size: 20px;
+            font-weight: 700;
+            margin-top: 4px;
+            color: #f8fafc;
+        }
+
+        .url-text {
+            font-size: 13px;
+            color: #38bdf8;
+            word-break: break-all;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="badge">DevOps Live Monitor</div>
+    <h1>Uptime & Latency Checker</h1>
+    <p class="subtitle">Real-time website status & response speed powered by Spring Boot</p>
+
+    <div class="input-group">
+        <input type="text" id="urlInput" placeholder="e.g. google.com" value="google.com">
+        <button onclick="checkSite()">Check Now</button>
+    </div>
+
+    <div class="quick-links">
+        <span class="chip" onclick="quickCheck('google.com')">google.com</span>
+        <span class="chip" onclick="quickCheck('github.com')">github.com</span>
+        <span class="chip" onclick="quickCheck('docker.com')">docker.com</span>
+        <span class="chip" onclick="quickCheck('aws.amazon.com')">aws.amazon.com</span>
+    </div>
+
+    <div class="loader" id="loader"></div>
+
+    <div class="result-card" id="resultCard">
+        <div class="status-row">
+            <span id="statusBadge" class="status-badge">
+                <span class="dot"></span>
+                <span id="statusText">UP</span>
+            </span>
+            <span id="checkedTime" style="font-size: 12px; color: #94a3b8;"></span>
+        </div>
+        <div class="url-text" id="resUrl"></div>
+        <div class="metrics">
+            <div class="metric-box">
+                <div class="metric-label">HTTP Code</div>
+                <div class="metric-value" id="resCode">200</div>
+            </div>
+            <div class="metric-box">
+                <div class="metric-label">Latency</div>
+                <div class="metric-value" id="resLatency">0 ms</div>
+            </div>
+        </div>
+        <div id="errorMsg" style="display:none; color:#f87171; font-size:13px; margin-top:10px;"></div>
+    </div>
+</div>
+
+<script>
+    function quickCheck(url) {
+        document.getElementById('urlInput').value = url;
+        checkSite();
+    }
+
+    async function checkSite() {
+        const url = document.getElementById('urlInput').value.trim();
+        if (!url) return;
+
+        const loader = document.getElementById('loader');
+        const resultCard = document.getElementById('resultCard');
+        const errorMsg = document.getElementById('errorMsg');
+
+        loader.style.display = 'block';
+        resultCard.style.display = 'none';
+        errorMsg.style.display = 'none';
+
+        try {
+            const res = await fetch(`/api/ping?url=${encodeURIComponent(url)}`);
+            const data = await res.json();
+
+            const statusBadge = document.getElementById('statusBadge');
+            const statusText = document.getElementById('statusText');
+
+            statusText.innerText = data.status || 'DOWN';
+            statusBadge.className = 'status-badge ' + (data.status === 'UP' ? 'status-up' : 'status-down');
+
+            document.getElementById('resUrl').innerText = data.url || url;
+            document.getElementById('resCode').innerText = data.httpCode ?? 'ERR';
+            document.getElementById('resLatency').innerText = data.latencyMs !== undefined ? `${data.latencyMs} ms` : '—';
+            document.getElementById('checkedTime').innerText = new Date().toLocaleTimeString();
+
+            if (data.error) {
+                errorMsg.style.display = 'block';
+                errorMsg.innerText = 'Error: ' + data.error;
+            }
+
+            resultCard.style.display = 'block';
+        } catch (err) {
+            errorMsg.style.display = 'block';
+            errorMsg.innerText = 'Could not reach backend API.';
+            resultCard.style.display = 'block';
+        } finally {
+            loader.style.display = 'none';
+        }
+    }
+
+    document.getElementById('urlInput').addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') checkSite();
+    });
+</script>
+
+</body>
+</html>
